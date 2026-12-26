@@ -1,0 +1,110 @@
+\addcontentsline{toc}{chapter}{CHAPTER 2 THEORETICAL FOUNDATION}
+\begin{adjustwidth}{-1.5cm}{0cm}
+    \begin{center}
+        \section*{CHAPTER 2 THEORETICAL FOUNDATION}
+    \end{center}
+\end{adjustwidth}
+\vspace{1cm}
+
+\setcounter{section}{2}
+\setcounter{subsection}{0}
+\setcounter{table}{0}
+\subsection{General Theories}
+This section reviews the general concepts that underpin the project: conversational agents, function calling in large language models, triage in mental healthcare, and webhook-based messaging.
+
+\subsubsection*{Conversational Agents and Chatbots}
+Conversational agents, also called chatbots, are computer programs that converse with users through natural language. Mental health conversational agents have been studied for their potential to offer accessible support and reduce help-seeking barriers \cite{cho2023integrative,fitzpatrick2017woebot}. Earlier systems relied largely on rule-based designs, whereas recent work increasingly uses large language models, which handle open-ended input, maintain context across a conversation, and generate empathetic responses that validate user emotions \cite{cho2023integrative,rashkin2019empathetic}. Because the research on these two approaches has developed largely in separate communities, computer science studies emphasise language model techniques and automated response metrics, while medical studies emphasise rule-based systems and health outcomes \cite{cho2023integrative,abdalrazaq2020effectiveness}. The gap between these two perspectives is relevant to an intake system that must be both responsive and clinically safe.
+
+\subsubsection*{Large Language Models and Function Calling}
+Large language models generate text by predicting likely continuations of their input, which makes unconstrained generation susceptible to temporal and factual hallucinations \cite{ji2023hallucination}. Function calling, also known as tool use, allows a model to request the execution of deterministic application functions with structured arguments \cite{schick2023toolformer}. In the Gemini API, the developer declares the available functions to the model, the model returns a function call when it determines that one is needed, the application executes the function, and the result is returned to the model so that it can compose the final response \cite{gemini_fc,geminiteam2024}. This pattern separates language understanding from transactional logic, so that operations such as creating a booking remain under the control of the application code.
+
+\subsubsection*{Triage and Crisis Escalation in Mental Healthcare}
+Triage is the process of prioritising patients according to the urgency of their needs. In mental healthcare, triage must account for the risk of self-harm and of harm to others, and a delayed response to a crisis message can have serious consequences. Research on suicidal ideation detection highlights the trade-off between statistical classifiers and deterministic screening, underscoring that recall must be prioritized over precision in emergency mental health contexts \cite{ji2021suicidal}. Recent commentary on AI in crisis contexts argues that AI is most appropriate as a first responder that engages immediately and connects users quickly to human crisis counselors, rather than attempting to resolve the crisis itself \cite{simplypsych_ai_crisis}. This principle is commonly described as human-in-the-loop design, in which automated systems handle routine interactions and escalate uncertain or high-risk cases to trained people \cite{simplypsych_ai_crisis}.
+
+\subsubsection*{Webhook-Based Messaging}
+Business messaging platforms such as the WhatsApp Cloud API deliver incoming messages to an application through webhooks, which are HTTP callbacks triggered by events \cite{meta_webhooks}. The platform considers a delivery successful only when the endpoint returns an HTTP 200 OK response, and it retries failed deliveries for a period of days with exponential backoff \cite{dialog360_webhooks}. Provider guidance therefore recommends that the endpoint acknowledge a notification immediately after receiving and storing it, and process the payload asynchronously \cite{dialog360_webhooks}. Queueing incoming events is a standard way to decouple reception from processing and to absorb bursts of traffic. In parallel, persistent WebSocket clients such as \texttt{@whiskeysockets/baileys} enable direct multi-device WhatsApp Web session handling with native typing presence indicators, complementing webhook-based Cloud API delivery \cite{baileys_lib}.
+
+\subsubsection*{Knowledge Grounding: Fine-Tuning vs.\ RAG vs.\ Cache-Augmented Generation}
+Adapting a large language model to a specific clinical domain can be approached through supervised fine-tuning, Retrieval-Augmented Generation (RAG), or Cache-Augmented Generation (CAG). Fine-tuning updates model weights on static domain corpora, making it costly to maintain when clinic schedules, psychologist availability, and pricing change daily, and it does not prevent temporal hallucinations \cite{lewis2020rag,ji2023hallucination}. Standard RAG retrieves external documents at inference time, which reduces hallucination but introduces vector-search latency on every turn and still lacks transactional slot locking \cite{lewis2020rag}. By contrast, Cache-Augmented Generation (CAG) preloads stable clinic knowledge into the prompt context and pairs it with semantic response caching (\texttt{pgvector} cosine similarity) powered by Hierarchical Navigable Small World (HNSW) approximate nearest neighbor indexing \cite{chan2024cag,pgvector_lib,malkov2020hnsw}. Combined with deterministic function calling \cite{gemini_fc,schick2023toolformer} for live slot queries, Hybrid CAG eliminates both stale schedule hallucinations and per-turn retrieval overhead, as contrasted in Figure \ref{fig:paradigm_comparison}.
+
+\begin{figure}[htbp]
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \begin{tikzpicture}[
+        font=\sffamily\footnotesize,
+        box/.style={draw=thesisNavy, fill=thesisLight, rounded corners=3pt, minimum height=0.85cm, minimum width=2.8cm, align=center, text=thesisNavy, line width=0.7pt},
+        warn/.style={draw=red!60!black, fill=red!6, rounded corners=3pt, minimum height=0.85cm, minimum width=2.9cm, align=center, text=red!60!black, line width=0.7pt},
+        good/.style={draw=thesisNavy, fill=thesisCream, rounded corners=3pt, minimum height=0.85cm, minimum width=2.8cm, align=center, text=thesisNavy, line width=0.9pt},
+        goldbox/.style={draw=thesisGold!85!black, fill=thesisGold!15, rounded corners=3pt, minimum height=0.85cm, minimum width=2.8cm, align=center, text=thesisNavy, line width=0.8pt},
+        arr/.style={-{Stealth[length=2.2mm]}, thick, thesisSlate},
+        lbl/.style={font=\sffamily\bfseries\small, text=thesisNavy, anchor=west}
+    ]
+    % Track A: Fine-Tuning
+    \node[lbl] (la) at (0, 3.0) {(a) Supervised Fine-Tuning};
+    \node[box] (a1) at (1.5, 2.2) {Static Clinic Corpus\\(Weights Updated)};
+    \node[box, right=0.6cm of a1] (a2) {High Retraining\\Cost on Changes};
+    \node[warn, right=0.6cm of a2] (a3) {Stale Schedules \&\\Temporal Hallucination};
+    \draw[arr] (a1) -- (a2);
+    \draw[arr] (a2) -- (a3);
+
+    % Track B: Standard RAG
+    \node[lbl] (lb) at (0, 1.0) {(b) Standard RAG};
+    \node[box] (b1) at (1.5, 0.2) {Every Turn:\\Embed + Retrieve};
+    \node[box, right=0.6cm of b1] (b2) {Repeated Vector\\\& Token Overhead};
+    \node[warn, right=0.6cm of b2] (b3) {No Transactional\\Slot Locking};
+    \draw[arr] (b1) -- (b2);
+    \draw[arr] (b2) -- (b3);
+
+    % Track C: Our Hybrid Neuro-Symbolic Architecture
+    \node[lbl] (lc) at (0, -1.0) {(c) Proposed Hybrid Neuro-Symbolic CAG + Function Calling};
+    \node[goldbox] (c1) at (1.5, -1.9) {User Query $\rightarrow$\\Tier 1/2 Guardrails};
+    \node[good, right=0.6cm of c1] (c2) {\texttt{pgvector} CAG Cache\\(0-Token FAQ Hit)};
+    \node[good, right=0.6cm of c2] (c3) {Gemini Flash + Live WIB\\+ Tool Calling (Live DB)};
+    \draw[arr] (c1) -- (c2);
+    \draw[arr] (c2) -- node[above, font=\sffamily\tiny, text=thesisSlate]{miss} (c3);
+    \end{tikzpicture}%
+    }
+    \caption{Paradigm Comparison: Supervised Fine-Tuning vs.\ Standard RAG vs.\ Proposed Hybrid Neuro-Symbolic CAG and Function Calling}
+    \label{fig:paradigm_comparison}
+\end{figure}
+
+\subsubsection*{Regulatory and Ethical Frameworks (UU PDP No.\ 27/2022 and HIMPSI)}
+Because mental health intake involves sensitive psychological disclosures and personal identifiers, the system must comply with Indonesian data protection law and clinical ethics. Under \textit{Undang-Undang Pelindungan Data Pribadi} (UU PDP) No.\ 27 Tahun 2022, health and psychological data are classified as specific personal data (\textit{data pribadi yang bersifat spesifik}) under Pasal 4 ayat (2) \cite{uupdp2022}. Processing and emergency disclosure of such data without prior explicit consent during an active self-harm crisis are legally anchored to Pasal 20 ayat (2) huruf d, which permits processing to protect the vital interests of the data subject (\textit{pelindungan kepentingan vital subjek data}) \cite{uupdp2022}. Furthermore, the \textit{Kode Etik Psikologi Indonesia} published by HIMPSI mandates that psychological assessment, diagnosis, and therapeutic intervention may only be performed by licensed psychologists (SIPP holders), prohibiting autonomous software from issuing clinical diagnoses or prescriptions \cite{himpsi2010}.
+
+\subsection{Theoretical Framework}
+The solution is built on a layered framework in which each component has a clearly defined responsibility. The presentation layer and server endpoints are implemented in a single full-stack framework, the data layer is provided by a managed database platform, the intelligence layer is provided by a generative AI service, and the messaging layer is provided by an external messaging API. Table \ref{tab:tech_stack} summarizes the technologies used and their roles in the framework.
+
+\begin{table}[h]
+    \centering
+    \caption{Technology Stack and Roles in the Framework}
+    \label{tab:tech_stack}
+    \begin{tabular}{|p{3.5cm}|p{4.5cm}|p{6cm}|}
+    \hline
+        \textbf{Layer} & \textbf{Technology} & \textbf{Role} \\
+    \hline
+        Application & Next.js 16 (App Router), React 19, TypeScript & Frontend pages, server-side API routes, and type-safe business logic \\
+    \hline
+        Data & Supabase (PostgreSQL), supabase-js & Storage of conversations, messages, intake details, bookings, counselor schedules, and message queues \\
+    \hline
+        Intelligence & Google Gemini (\texttt{@google/genai}) & Natural language conversation, tone detection, clinical triage, and tool calling \\
+    \hline
+        Messaging & WhatsApp Cloud API (Meta Webhooks) & Receiving and sending patient messages at \texttt{/api/webhooks/whatsapp} \\
+    \hline
+        Presentation & Tailwind CSS v4, Lucide React, Playfair Display, Varela Round & Styling, iconography, and typography for admin and client interfaces \\
+    \hline
+        Tooling & date-fns, tsx, ESLint 9 & Date handling for scheduling, test script execution, and code quality \\
+    \hline
+    \end{tabular}
+\end{table}
+
+\subsubsection*{Application Layer}
+Next.js provides both the admin portal and the public-facing pages within one codebase, and its API routes serve as the webhook receiver and the interface for the admin portal. React manages interactive state in the dashboard, such as live thread lists and conversation views. TypeScript enforces consistent data shapes across frontend components, backend routes, and shared types, which reduces the risk of runtime errors in the handling of patient data.
+
+\subsubsection*{Data Layer}
+PostgreSQL, accessed through Supabase, stores the persistent state of the system. Database functions and triggers implement logic close to the data, and a queue table holds incoming messages until they are processed. Supabase exposes two clients: a public client for limited access and an admin service-role client for trusted server-side operations. Separating these two roles limits the exposure of privileged credentials.
+
+\subsubsection*{Intelligence Layer}
+Google Gemini generates responses, detects conversational tone, and performs triage classification with low-latency multilingual Indonesian/English support \cite{geminiteam2024}. Tool calling allows the model to check slot availability and create bookings through application functions \cite{gemini_fc,schick2023toolformer}. To maintain service continuity, the intelligence layer uses multi-key failover rotation across three API keys and token quota protection, so that the exhaustion of a single key does not interrupt intake.
+
+\subsubsection*{Messaging Layer}
+The WhatsApp Cloud API delivers incoming patient messages to the webhook endpoint and sends replies on behalf of the clinic \cite{meta_webhooks}. Each incoming event is stored in the message queue before processing, which allows the system to acknowledge webhooks promptly, consistent with the provider's guidance \cite{dialog360_webhooks}, and to process messages reliably under load.

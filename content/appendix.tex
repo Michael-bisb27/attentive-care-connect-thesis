@@ -1,0 +1,36 @@
+\appendix
+\begin{adjustwidth}{-1.5cm}{0cm}
+    \begin{center}
+        \large{\textbf{APPENDIX}}
+    \end{center}
+\end{adjustwidth}
+\vspace{1cm}
+
+\section*{Appendix A: Core System Prompt Directives (\texttt{prompts.ts})}
+The system prompt enforced by \texttt{src/lib/ai/prompts.ts} governs persona, formatting, and safety constraints:
+\begin{itemize}
+    \item \textbf{Persona \& Salutation:} Warm, empathetic clinic coordinator; address clients as ``Kak'' in Indonesian or mirror polite English; never claim to be a licensed psychologist.
+    \item \textbf{3-Bubble WhatsApp Constraint:} Maximum 3 bubbles per turn, maximum 15 words per bubble, separated by explicit delimiter tokens for \texttt{baileys-worker.mts}.
+    \item \textbf{Temporal Grounding:} All relative dates (``besok'', ``Jumat depan'') must resolve strictly against the injected 14-day WIB (UTC+7) calendar block.
+    \item \textbf{Mandatory Pre-Booking Check:} Never invoke \texttt{create\_booking\_reservation} until Full Name and WhatsApp number are explicitly confirmed in conversation history.
+\end{itemize}
+
+\section*{Appendix B: Tier 1 Crisis Regex Categories (\texttt{crisis-guardrail.ts})}
+Tier 1 deterministic patterns are organized into four bilingual risk categories:
+\begin{enumerate}
+    \item \textbf{Explicit Suicidal Ideation:} Direct expressions of wanting to die or end one's life (e.g., ``bunuh diri'', ``ingin mati'', ``kill myself'', ``end my life'').
+    \item \textbf{Self-Harm Intent \& Methods:} References to cutting, overdosing, or acute physical self-injury (e.g., ``nyakitin diri'', ``sayat tangan'', ``self harm'').
+    \item \textbf{Hopelessness \& Finality:} Acute farewell statements paired with distress markers.
+    \item \textbf{Immediate Abuse / Danger:} Reports of ongoing domestic violence or physical danger requiring immediate human intervention.
+\end{enumerate}
+
+\section*{Appendix C: Admin Triage Portal UAT / SUS Survey Instrument}
+The System Usability Scale (SUS) questionnaire \cite{brooke1996sus} administered to clinic administrators uses a 5-point Likert scale (1 = Strongly Disagree to 5 = Strongly Agree) across 10 standard items evaluating ease of thread triage, crisis alert clarity, manual takeover responsiveness, and bot mute/resume confidence.
+
+\section*{Appendix D: Partner Group Booking Artifacts}
+\begin{center}
+\fbox{\parbox{0.92\textwidth}{
+\textbf{[PARTNER GROUP PLACEHOLDER -- BOOKING API \& DATABASE ARTIFACTS:]}\\
+Insert the partner group's supplementary artifacts here: full OpenAPI/JSON schemas for \texttt{check\_psychologist\_availability} and \texttt{create\_booking\_reservation}, complete SQL DDL for \texttt{locations}, \texttt{psychologists}, \texttt{schedule\_slots}, and \texttt{bookings}, and screenshots of the booking confirmation UI.
+}}
+\end{center}

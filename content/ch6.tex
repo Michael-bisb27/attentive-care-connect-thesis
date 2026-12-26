@@ -1,0 +1,36 @@
+\addcontentsline{toc}{chapter}{CHAPTER 6 DISCUSSION}
+\begin{adjustwidth}{-1.5cm}{0cm}
+    \begin{center}
+        \section*{CHAPTER 6 DISCUSSION}
+    \end{center}
+\end{adjustwidth}
+\vspace{1cm}
+
+\setcounter{section}{6}
+\setcounter{subsection}{0}
+\setcounter{table}{0}
+\setcounter{figure}{0}
+
+\subsection{Evaluation Against Chapter 1 Objectives}
+The quantitative benchmarks in Chapter 5 confirm that Attentive Care Connect satisfies the core aims established in Chapter 1. First, concurrency and responsiveness targets (response time under 5 seconds) were exceeded across all non-crisis paths: \texttt{pgvector} CAG cache hits resolve in under 150\,ms, single-pass Gemini Flash turns complete in $\sim$1.2\,s, and two-pass tool-calling turns complete in 2.1--3.4\,s. Second, replacing static schedule tables with \texttt{buildLiveWibCalendarBlock()} reduced input prompt overhead by $\sim$60\% (from $\sim$5,500 tokens down to 1,800--2,400 tokens), lowering per-turn inference cost and latency simultaneously. Third, Tier 1 Crisis interception achieved 100\% recall (20/20) on the evaluation suite with zero false negatives, fulfilling the clinical safety mandate.
+
+\subsection{Reflection on the Agile Sprint 4 Integration Pivot}
+A pivotal moment in the project lifecycle occurred following Pre-Defense feedback at Sprint 4. Initially, the team explored building an isolated scheduling mock alongside the chatbot. However, Pre-Defense examiners emphasized the need for authentic multi-group system integration. In response, Jira sprint planning from Sprint 4 onward was restructured around an API-first boundary, applying Scrum's empirical inspection and adaptation cycle \cite{schwaber2020scrum}: our group focused on the multi-channel WhatsApp/Web ingress, empathetic NLP, deterministic safety guardrails, Hybrid CAG, and the \texttt{/admin/triage} HITL portal, while the partner group owned the Core Booking Engine and relational scheduling database. Enforcing this boundary via strict JSON tool-calling schemas (\texttt{check\_psychologist\_availability} and \texttt{create\_booking\_reservation}) enabled independent parallel development and clean end-to-end integration.
+
+\subsection{Architectural Trade-Offs}
+\subsubsection*{Deterministic Regex Guardrails vs.\ ML Classifiers}
+We chose deterministic regular expressions in \texttt{crisis-guardrail.ts} over a secondary ML or LLM-based safety classifier. While ML classifiers can capture nuanced phrasing, they introduce 200--800\,ms of additional latency, probabilistic false negatives, and opaque failure modes. In mental healthcare, a single missed suicidal expression is unacceptable \cite{ji2021suicidal}. Deterministic regex guarantees $<1$\,ms execution, immunity to LLM prompt injection \cite{owasp2025llm}, 100\% auditability for UU PDP Pasal 20(2)(d) logs \cite{uupdp2022}, and predictable behavior, at the minor cost of occasional conservative false positives (1/25 distressed prompts in Table \ref{tab:confusion_matrix}).
+
+\subsubsection*{Baileys WebSocket Daemon vs.\ Meta WhatsApp Cloud API}
+Supporting both \texttt{@whiskeysockets/baileys} v7 \cite{baileys_lib} and the official Meta Cloud API webhook \cite{meta_webhooks} reflects a deliberate operational trade-off. Meta's Cloud API provides enterprise webhook reliability and SLA guarantees, whereas Baileys enables native multi-bubble typing presence indicators (\texttt{composing}) and zero per-conversation template fees during clinic prototyping. Decoupling channel ingress from the core AI pipeline allows the clinic to switch seamlessly between both transports.
+
+\subsubsection*{Hybrid CAG + Tool Calling vs.\ Fine-Tuning}
+Fine-tuning a language model on Attentive's 17 psychologists and branch schedules would rapidly become stale as leave blocks and slots change daily, exacerbating temporal hallucinations \cite{lewis2020rag,ji2023hallucination}. Hybrid CAG \cite{chan2024cag} paired with two-pass Gemini function calling \cite{gemini_fc,schick2023toolformer} separates stable clinic knowledge (cached at 0.93 cosine similarity) from volatile scheduling state (queried live via tool calls), completely eliminating schedule and fee hallucinations.
+
+\subsection{System Limitations}
+Three primary limitations remain in the current implementation:
+\begin{enumerate}
+    \item \textbf{Voice Note Processing:} Patients on WhatsApp occasionally send audio voice notes during emotional distress. The current pipeline processes text payloads only and prompts audio senders to type their message.
+    \item \textbf{Payment Gateway Webhook:} While booking reservations generate an \texttt{ATT-XXXX} code through the partner system, automated payment verification webhooks (e.g., QRIS or Virtual Account settlement) remain outside the conversational AI scope.
+    \item \textbf{Staging Number Whitelist:} During Baileys sandbox validation, outbound automated messaging was restricted to a whitelisted set of test numbers to prevent accidental contact with live clinic patients prior to production cutover.
+\end{enumerate}

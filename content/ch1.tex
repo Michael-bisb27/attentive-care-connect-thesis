@@ -1,0 +1,89 @@
+\addcontentsline{toc}{chapter}{CHAPTER 1 INTRODUCTION}
+
+\begin{adjustwidth}{-1.5cm}{0cm}
+    \begin{center}
+        \section*{CHAPTER 1 INTRODUCTION}
+    \end{center}
+\end{adjustwidth}
+
+\vspace{1cm}
+\setcounter{section}{1}
+\setcounter{subsection}{0}
+\subsection{Background}
+Access to psychological support remains limited for many individuals, not only because of the cost of care and global mental health treatment gaps \cite{who2022mental}, but also because of the administrative friction that surrounds the first contact with a clinic. Attentive is a dedicated mental healthcare clinic established in 2020 that provides tailored counseling and therapeutic services through three branches and has served more than 100 clients. Its mission is to make compassionate psychological support accessible and to help individuals achieve lasting emotional well-being and mental clarity. Table \ref{tab:clinic_profile} summarizes the clinic's profile.
+
+\begin{table}[h]
+    \centering
+    \caption{Attentive Clinic Profile}
+    \label{tab:clinic_profile}
+    \begin{tabular}{|p{4.5cm}|p{8cm}|}
+    \hline
+        \textbf{Attribute} & \textbf{Detail} \\
+    \hline
+        Established & 2020 \\
+        \hline
+        Branches & 3 \\
+        \hline
+        Active clients & More than 100 \\
+        \hline
+        Core services & Counseling and therapeutic psychological support \\
+        \hline
+        Primary patient channel & WhatsApp messaging \\
+    \hline
+    \end{tabular}
+\end{table}
+
+The first point of contact between a prospective patient and the clinic is typically an inquiry sent by message. Clinic administrators must read each inquiry, collect intake details, check counselor availability, and reply manually. As the volume of inquiries grows, responses become delayed, and patients who are in emotional distress may wait a long time for a reply. Automated alternatives that have been introduced in many services tend to rely on fixed menus and scripted replies, which can feel impersonal and fail to recognize urgent situations. This combination of manual overhead, sequential bottlenecks, and cold automation motivates the development of a conversational intake system that can respond to every patient promptly, in a warm tone, and with reliable triage.
+
+Recent advances in large language models have made conversational agents that hold natural, context-aware conversations practical in mental health settings. Prior clinical studies demonstrate that conversational agents can lower stigma and reduce intake friction for individuals experiencing depression or anxiety \cite{fitzpatrick2017woebot}, while systematic reviews emphasize that safety boundaries and human oversight remain essential \cite{abdalrazaq2020effectiveness}. Research on mental health conversational agents, also known as chatbots, has grown rapidly, and recent surveys report that large language model techniques are now a central focus of this work \cite{cho2023integrative}. Combined with a messaging channel that patients already use, these capabilities allow the intake process to run concurrently for all patients while clinic staff focus on clinical work. The resulting system, named Attentive Care Connect, is developed as part of this capstone project.
+
+As summarized in Table \ref{tab:clinic_profile} and described above, patient messages arrive through the WhatsApp Cloud API, are processed by an AI intake layer, and are stored in a database. Clinic staff monitor and take over conversations through a web-based admin portal when needed.
+
+\subsection{Scope}
+This project covers the design and implementation of a web-based system for the Attentive clinic. The scope includes:
+\begin{itemize}
+    \item A conversational AI intake agent that receives patient messages through WhatsApp, detects tone, and collects intake information.
+    \item Smart triage that classifies incoming conversations by urgency and flags crisis situations for immediate human handling.
+    \item Appointment checking and booking that connects the AI agent to counselor schedules and availability.
+    \item An admin portal with a centralized dashboard for monitoring active conversations, managing schedules, and intervening in threads.
+    \item Crisis guardrails that route high-risk messages to a human coordinator and display an official crisis hotline.
+\end{itemize}
+
+The project does not include clinical diagnosis, prescription, or therapy delivery. The AI agent supports administrative and triage tasks only, and all clinical decisions remain with licensed psychologists. The project is scheduled from October to January, following the eight-stage roadmap described in Chapter 3.
+
+\subsection{Aims and Benefits}
+The aims of this project are as follows:
+\begin{enumerate}
+    \item To design and implement a conversational intake system that responds to patient inquiries immediately and concurrently.
+    \item To reduce the administrative workload of clinic staff by automating repetitive intake and scheduling tasks.
+    \item To provide a compassionate, persona-aware conversational experience that adapts its tone to each patient.
+    \item To identify high-risk messages reliably and escalate them to human staff without delay.
+\end{enumerate}
+
+The expected benefits are a lower administrative burden on clinic staff, faster first responses for patients, and a higher conversion rate from inquiry to completed intake. The project targets a reduction of administrative workload by approximately 60\%, a response time under 5 seconds, and an intake conversion increase of approximately 35\%. These figures are projected targets that will be evaluated in Chapter 5.
+
+\subsection{Structures}
+This thesis contains the following seven chapters that discuss the following:
+
+\begin{enumerate}
+    \item Chapter 1: Background\\
+    This chapter discusses the background of the problem, the scope of the project, the aims and benefits of the project, and the structure of the thesis.
+
+    \item Chapter 2: Theoretical Foundation\\
+    This chapter examines the theoretical foundation and frameworks used in designing the solution for this project.
+
+    \item Chapter 3: Problem Analysis\\
+    This chapter aims at understanding the problem, analyzing the existing solutions, and the solution proposed by the author.
+
+    \item Chapter 4: Solution Design\\
+    This chapter explains the steps taken to design the solution to solve the problem.
+
+    \item Chapter 5: Testing and Implementation\\
+    This chapter examines the implementation of the solution as well as the testing results.
+
+    \item Chapter 6: Discussion\\
+    This chapter evaluates the result and discusses the development process of the project.
+
+    \item Chapter 7: Conclusion and Recommendation\\
+    This chapter summarizes the thesis and suggests possible improvements to the project in the future.
+\end{enumerate}

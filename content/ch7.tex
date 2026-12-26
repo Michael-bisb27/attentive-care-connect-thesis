@@ -1,0 +1,24 @@
+\addcontentsline{toc}{chapter}{CHAPTER 7 CONCLUSION AND RECOMMENDATION}
+
+\begin{adjustwidth}{-1.5cm}{0cm}
+    \begin{center}
+        \section*{CHAPTER 7 CONCLUSION AND RECOMMENDATION}
+    \end{center}
+\end{adjustwidth}
+\vspace{1cm}
+\setcounter{section}{7}
+\setcounter{subsection}{0}
+
+\subsection{Conclusion}
+This thesis designed, implemented, and evaluated \textit{Attentive Care Connect}, an empathetic, safety-critical AI intake and triage platform for Attentive Clinic across its Jakarta Selatan (Senopati), BSD City, and Online Telehealth channels. Addressing the global mental health access gap \cite{who2022mental} alongside the manual overhead, sequential bottlenecks, and cold automation identified in Chapter 1, the system combines multi-channel WhatsApp and web chat ingress with a Hybrid Neuro-Symbolic AI pipeline that enforces strict clinical safety boundaries \cite{abdalrazaq2020effectiveness}.
+
+By pairing sub-millisecond Tier 1 crisis interception and Tier 2 HIMPSI clinical boundary filters with zero-API Indonesian/English detection, lexical tone mirroring, and 3-bubble WhatsApp delivery, the platform delivers compassionate 24/7 first-contact support—particularly critical given that $>55\%$ of clinic inquiries arrive outside working hours (19:00--03:00 WIB). Furthermore, Hybrid Cache-Augmented Generation (\texttt{pgvector} at 0.93 cosine similarity), dynamic 14-day WIB calendar compression ($\sim$60\% input token reduction), and 3-key round-robin Gemini failover eliminate schedule hallucinations while achieving $<150$\,ms cache-hit latency, $\sim$1.2\,s single-pass inference, and 100\% crisis recall. Human-in-the-loop governance is preserved through the \texttt{/admin/triage} portal and immutable UU PDP No.\ 27/2022 Pasal 20(2)(d) audit logging.
+
+\subsection{Recommendations and Future Work}
+To extend the platform beyond the current capstone scope, four recommendations are proposed:
+\begin{enumerate}
+    \item \textbf{Multimodal Voice Note Transcription:} Integrate speech-to-text (e.g., Gemini multimodal audio input) in \texttt{scripts/baileys-worker.mts} so distressed clients who send WhatsApp voice notes receive the same Tier 1 crisis screening and empathetic intake.
+    \item \textbf{Automated Payment Webhook Integration:} Connect Indonesian payment gateways (QRIS/Virtual Account) to the partner group's Core Booking Engine so \texttt{ATT-XXXX} reservations transition automatically from pending to paid.
+    \item \textbf{Periodic Red-Team Lexicon Expansion:} Schedule quarterly reviews of anonymized \texttt{safety\_audit\_logs} and Indonesian youth slang to expand \texttt{crisis-guardrail.ts} patterns without sacrificing deterministic latency.
+    \item \textbf{Multi-Clinic Tenant Scaling:} Generalize clinic configuration, branch locations, and psychologist rosters into tenant-scoped Supabase RLS policies to support onboarding additional mental healthcare clinics.
+\end{enumerate}

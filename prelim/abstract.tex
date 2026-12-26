@@ -1,0 +1,36 @@
+\vspace*{10mm}
+
+\begin{spacing}{1}
+\begin{adjustwidth}{-1.5cm}{0cm}
+    \begin{center}
+        \textbf{BINUS INTERNATIONAL\\BINUS UNIVERSITY}
+        \rule{12cm}{0.25mm}\\
+        \vspace{2.5mm}
+        Major Computer Science\\
+        Sarjana Komputer Thesis\\
+        Semester Odd Year 2026\\
+        \vspace{5mm}
+        \textbf{Attentive Care Connect - Booking Platform with AI Chatbot for Customer Handling (Project 11)}\\
+        \vspace{10mm}
+        \textbf{Michael Janto~~~~2702346001}\\
+        \textbf{Maxwell Christopher~~~~2702286362}\\
+        \textbf{Jonathan Foo~~~~2702386642}
+    \end{center}
+    \vspace{5mm}
+    \noindent \large{\textbf{Abstract}}
+    
+    \vspace{1.5mm}
+    \normalsize
+    \noindent
+    Mental healthcare clinics face a critical operational bottleneck at the point of first patient contact, where manual WhatsApp intake introduces response delays while generic rule-based chatbots lack emotional sensitivity and clinical safety. This thesis presents \textit{Attentive Care Connect}, an empathetic, safety-critical conversational intake and triage platform developed for Attentive Clinic across its Jakarta Selatan (Senopati), BSD City, and Online Telehealth channels. The system employs a Hybrid Neuro-Symbolic architecture combining deterministic safety guardrails with Google Gemini Flash function calling. Incoming messages from WhatsApp (\texttt{@whiskeysockets/baileys} WebSocket daemon and Meta Cloud API) and an embedded web widget pass through a sub-millisecond Tier 1 crisis interceptor, a Tier 2 clinical boundary filter, a zero-API Indonesian/English language detector, and a lexical tone engine before reaching the LLM. To eliminate schedule hallucinations and reduce latency, the pipeline replaces model fine-tuning with Cache-Augmented Generation (\texttt{pgvector} 768-dimensional semantic caching at a 0.93 cosine similarity threshold), dynamic 14-day Western Indonesian Time (WIB) calendar injection, and 3-key round-robin API failover. Evaluation demonstrates a $\sim$60\% reduction in input prompt overhead (from $\sim$5,500 to 1,800--2,400 tokens), sub-150\,ms cache-hit latency, 100\% crisis recall across adversarial red-teaming, and seamless human-in-the-loop (HITL) escalation compliant with UU PDP No.\ 27/2022 and HIMPSI ethical standards.
+
+    \addcontentsline{toc}{chapter}{Abstract}
+    
+    \vspace{5mm}
+    \noindent \large{\textbf{Keywords}}
+    
+    \vspace{1mm}
+    \normalsize
+    \noindent Mental Healthcare Intake, Empathetic AI Chatbot, Cache-Augmented Generation, Clinical Safety Guardrails, Human-in-the-Loop Triage, WhatsApp Automation
+\end{adjustwidth}
+\end{spacing}

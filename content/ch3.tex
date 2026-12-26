@@ -1,0 +1,107 @@
+\addcontentsline{toc}{chapter}{CHAPTER 3 PROBLEM ANALYSIS}
+\begin{adjustwidth}{-1.5cm}{0cm}
+    \begin{center}
+        \section*{CHAPTER 3 PROBLEM ANALYSIS}
+    \end{center}
+\end{adjustwidth}
+\vspace{1cm}
+\setcounter{section}{3}
+\setcounter{subsection}{0}
+\setcounter{table}{0}
+\subsection{Existing Problem}
+The intake process at the Attentive clinic relies on administrators who receive patient inquiries through messaging and respond to each one individually. This process has three interrelated problems.
+
+The first is \textbf{manual overhead}. Each inquiry requires administrators to collect personal details, identify the patient's needs, check counselor availability, and send a reply. These tasks are repetitive and consume time that could be spent on coordination and patient care.
+
+The second is \textbf{sequential bottlenecks}. Because administrators handle inquiries one at a time, the response time grows with the number of simultaneous patients. A patient who writes outside working hours or during a busy period may wait a long time for a reply, and the delay can discourage patients from completing intake.
+
+The third is \textbf{cold, robotic automation}. Clinics that attempt to reduce workload with automated replies often use fixed menus and scripted messages. Such responses do not acknowledge emotional context, and they may fail to recognise messages that indicate crisis. For a mental healthcare service, this lack of warmth and sensitivity undermines the trust that patients need before they engage in therapy.
+
+Together, these problems mean that patients who most need timely support may wait longest for a response, and that clinic staff are overloaded with routine work.
+
+\subsection{Analysis of Existing Solutions}
+Three broad categories of intake approaches are commonly used by clinics of this type. Table \ref{tab:solution_comparison} compares them against the requirements identified in the previous section. The assessment reflects typical characteristics of each category rather than a specific product.
+
+\begin{table}[h]
+    \centering
+    \caption{Comparison of Existing Intake Approaches}
+    \label{tab:solution_comparison}
+    \begin{tabular}{|p{3.6cm}|p{2.6cm}|p{2.6cm}|p{2.6cm}|}
+    \hline
+        \textbf{Requirement} & \textbf{Manual Admin Intake} & \textbf{Rule-Based Chatbot} & \textbf{Generic AI Chatbot} \\
+    \hline
+        Concurrent response & No & Yes & Yes \\
+        \hline
+        Empathetic tone & Yes & No & Partial \\
+        \hline
+        Adapts to context & Yes & No & Yes \\
+        \hline
+        Crisis detection & Partial & Partial & Partial \\
+        \hline
+        Connected scheduling & Partial & Partial & No \\
+        \hline
+        Human escalation path & Yes & Partial & No \\
+    \hline
+    \end{tabular}
+\end{table}
+
+Manual admin intake provides empathy and reliable judgment, but it cannot respond concurrently and depends on staff availability. Rule-based chatbots provide immediate responses and consistent scheduling, but their scripted nature produces the cold interaction described in Section 3.1, and they handle unexpected or emotional messages poorly. Generic AI chatbots offer natural conversation, but without domain-specific integration they do not connect to clinic schedules and do not provide structured triage.
+
+The literature points to a similar gap. A review of mental health conversational agents found that computer science work focuses on language model techniques and automated response metrics, with little attention to the application, while medical work uses rule-based agents and health outcome measures \cite{cho2023integrative,abdalrazaq2020effectiveness}. Each side therefore covers part of what a clinic intake system needs, particularly given the persistent global barriers to timely mental healthcare \cite{who2022mental}. No single category satisfies all requirements. The gap lies in combining the concurrency of automation with the warmth and safety of human-centred intake, while keeping scheduling tied to the clinic's real data and free from temporal hallucinations \cite{ji2023hallucination}.
+
+To address pre-defense inquiries regarding why an off-the-shelf WhatsApp Business account paired with a generic ChatGPT integration is insufficient, Table \ref{tab:wa_chatgpt_comparison} contrasts a generic stateless LLM setup against Attentive Care Connect.
+
+\begin{table}[h]
+    \centering
+    \caption{WhatsApp Business + Generic ChatGPT vs.\ Attentive Care Connect}
+    \label{tab:wa_chatgpt_comparison}
+    \begin{tabular}{|p{3.4cm}|p{5.0cm}|p{5.4cm}|}
+    \hline
+        \textbf{Dimension} & \textbf{WA Business + Generic ChatGPT} & \textbf{Attentive Care Connect} \\
+    \hline
+        Conversational State & Stateless or short sliding window; loses intake context & Stateful PostgreSQL thread memory with rolling session summarization \\
+    \hline
+        Schedule Grounding & None; prone to inventing dates, slots, and fees & Two-pass Gemini function calling grounded to live WIB (UTC+7) 14-day calendar \\
+    \hline
+        Safety \& Crisis Handling & Probabilistic LLM refusal; no local hotline or bot mute & Sub-ms Tier 1 regex intercept, instant bot mute, SEJIWA 119 / 0811-3788-898 dispatch \\
+    \hline
+        Clinical Boundaries & Can drift into pseudo-diagnosis or therapy & Tier 2 clinical boundary filter enforcing HIMPSI non-diagnostic scope \\
+    \hline
+        WhatsApp UX & Long single-block essays; feels robotic & 3-bubble split ($\le$3 bubbles, $\le$15 words/bubble) with simulated typing presence \\
+    \hline
+        Human Handover & Manual phone takeover without triage ranking & Admin Triage Portal with urgency ranking and explicit HITL state machine \\
+    \hline
+    \end{tabular}
+\end{table}
+
+\subsection{Proposed Solution}
+This project proposes Attentive Care Connect, an AI-assisted intake system that acts as an empathetic first point of contact for patients while keeping clinic staff in control of the process. The system consists of a conversational intake agent connected to WhatsApp and an admin portal used by clinic staff. The solution addresses each problem identified in Section 3.1 through a specific set of features, as summarised in Table \ref{tab:feature_mapping}.
+
+\begin{table}[h]
+    \centering
+    \caption{Mapping of Problems to Proposed Features}
+    \label{tab:feature_mapping}
+    \begin{tabular}{|p{4cm}|p{6.5cm}|}
+    \hline
+        \textbf{Problem} & \textbf{Proposed Feature} \\
+    \hline
+        Manual overhead & Workflow Automation: automated collection of intake details and booking through the AI agent \\
+        \hline
+        Sequential bottlenecks & Concurrent intake: the AI agent handles multiple conversations simultaneously, with queued message processing \\
+        \hline
+        Cold, robotic automation & Persona-Aware Adaptation: conversational tone adjusts to the patient's expressed style and context \\
+        \hline
+        Delayed recognition of urgent cases & Smart Triage: tone and content classification with immediate escalation of crisis messages \\
+        \hline
+        Fragmented oversight & Centralized Dashboard: a single view of active threads, alerts, and schedules for staff \\
+    \hline
+    \end{tabular}
+\end{table}
+
+The Smart Triage feature is central to the safety of the solution. When a message is classified as a crisis, the system marks the conversation as requiring human takeover, displays an alert to staff, and presents the official crisis hotline to the patient. Conversations in this state are not handled further by the AI agent until a staff member resumes control. This design follows the human-in-the-loop principle discussed in Chapter 2 and reflects the view that AI should act as a first responder that connects people quickly to human support rather than as the sole responder to a person at risk \cite{simplypsych_ai_crisis}.
+
+The Centralized Dashboard provides staff with a live view of all active threads, filtered by status such as crisis, active bot, or out-of-token. Staff can review conversation history, send manual replies, and reactivate the AI agent once a conversation is resolved. The dashboard is designed to be intuitive and to support daily tasks with minimal training.
+
+The development of the solution follows an eight-stage roadmap spanning October to January. The first four stages cover requirements, foundational frontend and backend development, chat API and database integration, and quality assurance. The remaining four stages cover real-time WhatsApp messaging with queue processing, appointment booking and calendar availability, strengthened security and triage accuracy, and final deployment with user acceptance testing. Following Pre-Defense review feedback, the team executed an Agile Sprint 4 pivot in Jira, consistent with Scrum empirical inspection and adaptation \cite{schwaber2020scrum}: rather than building a standalone scheduling backend, Sprint 4 onward realigned our conversational AI intake layer to integrate via a formal tool-calling API contract with the partner group's Core Booking Engine and relational scheduling database.
+
+Operationally, Attentive Clinic serves clients through 17 SIPP-licensed psychologists across Jakarta Selatan (Senopati Hub), BSD City, and Online Telehealth, with clinic administration operating from 09:00 to 21:00 WIB. Because more than 55\% of patient inquiries arrive during after-hours periods (19:00--03:00 WIB), the AI layer provides 24/7 autonomous intake, empathetic triage, and booking initiation while enforcing strict human-in-the-loop (HITL) escalation during working hours and immediate emergency hotline dispatch at all hours. Chapters 4 and 5 describe the design and the testing of these components in detail.

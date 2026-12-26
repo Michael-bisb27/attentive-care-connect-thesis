@@ -1,0 +1,309 @@
+\addcontentsline{toc}{chapter}{CHAPTER 4 SOLUTION DESIGN}
+\begin{adjustwidth}{-1.5cm}{0cm}
+    \begin{center}
+        \section*{CHAPTER 4 SOLUTION DESIGN}
+    \end{center}
+\end{adjustwidth}
+\vspace{1cm}
+
+\setcounter{section}{4}
+\setcounter{subsection}{0}
+\setcounter{table}{0}
+\setcounter{figure}{0}
+
+\subsection{Software Requirements Analysis}
+To establish an auditable engineering baseline prior to system implementation, requirements are structured into a Business Requirements Document (BRD), User Story Requirements (USR), and a Software Requirements Specification (SRS). In accordance with the Sprint 4 multi-group integration boundary, each requirement is explicitly tagged as belonging to our conversational AI intake layer (\textit{AI Intake Scope}) or the partner group's downstream scheduling engine (\textit{Partner Booking Scope}).
+
+\subsubsection*{Business Requirements Document (BRD)}
+Attentive Clinic operates across three channels—Jakarta Selatan (Senopati Hub), BSD City, and Online Telehealth—supported by 17 SIPP-licensed psychologists. Administrative staff operate between 09:00 and 21:00 WIB, whereas operational telemetry indicates that more than 55\% of prospective client inquiries arrive after hours between 19:00 and 03:00 WIB. The business objectives are:
+\begin{enumerate}
+    \item \textbf{BR-01 (24/7 Concurrent First-Contact Intake):} Eliminate after-hours and peak-hour response bottlenecks by deploying an automated conversational intake agent across WhatsApp and web chat.
+    \item \textbf{BR-02 (Zero-Tolerance Clinical Safety):} Guarantee immediate deterministic crisis interception, bot muting, and national hotline dispatch without relying on probabilistic LLM refusals, in compliance with UU PDP No.\ 27/2022 and HIMPSI ethical standards \cite{uupdp2022,himpsi2010}.
+    \item \textbf{BR-03 (Real-Time Schedule Grounding):} Connect conversational intake directly to the partner group's scheduling database so that psychologist availability, session modes, and fees are never hallucinated.
+    \item \textbf{BR-04 (Human-in-the-Loop Governance):} Provide clinic administrators with a centralized triage portal to monitor urgency, intervene during working hours (09:00--21:00 WIB), and resume or close threads cleanly.
+\end{enumerate}
+
+\subsubsection*{User Story Requirements (USR)}
+Twelve formal user stories (\texttt{US-01} to \texttt{US-12}) capture the needs of prospective clients, clinic administrators, and system owners, as detailed in Table \ref{tab:user_stories}.
+
+\begin{table}[h]
+    \centering
+    \caption{User Story Requirements (\texttt{US-01} to \texttt{US-12})}
+    \label{tab:user_stories}
+    \small
+    \begin{tabular}{p{1.2cm}p{2.0cm}p{7.6cm}p{2.4cm}}
+    \toprule
+        \textbf{ID} & \textbf{Actor} & \textbf{User Story} & \textbf{Module Scope} \\
+    \midrule
+        \texttt{US-01} & Client & Message Attentive via WhatsApp or web chat at any hour and receive a warm, human-like response in Indonesian or English. & AI Intake Scope \\
+        \texttt{US-02} & Client & Receive concise, natural multi-bubble WhatsApp replies rather than robotic walls of text. & AI Intake Scope \\
+        \texttt{US-03} & Client & Express emotional distress or suicidal ideation and immediately receive national crisis hotlines and human escalation. & AI Intake Scope \\
+        \texttt{US-04} & Client & Ask about clinic branches, session fees, or therapy modes and receive accurate answers without waiting for an admin. & AI Intake Scope \\
+        \texttt{US-05} & Client & Check real-time psychologist availability by branch, date, and mode (online/offline) through natural conversation. & AI + Partner API \\
+        \texttt{US-06} & Client & Book or reschedule a counseling session once my Full Name and WhatsApp number are verified. & Partner Booking \\
+        \texttt{US-07} & Clinic Admin & View all active conversations ranked by urgency (\texttt{DISTRESSED}, \texttt{NEEDS\_HUMAN\_TAKEOVER}) in a single triage portal. & AI Intake Scope \\
+        \texttt{US-08} & Clinic Admin & Take over a thread during working hours (09:00--21:00 WIB), reply manually, and keep the AI muted until resolved. & AI Intake Scope \\
+        \texttt{US-09} & Clinic Admin & Inspect immutable crisis audit logs for regulatory compliance and clinical follow-up. & AI Intake Scope \\
+        \texttt{US-10} & Clinic Admin & Manage psychologist schedules, leave blocks, and booking confirmations in the scheduling backend. & Partner Booking \\
+        \texttt{US-11} & System Owner & Monitor token consumption, semantic cache hit rates, and API key failover events via structured message metadata. & AI Intake Scope \\
+        \texttt{US-12} & System Owner & Ensure the chatbot refuses clinical diagnosis or medication advice in accordance with HIMPSI ethics. & AI Intake Scope \\
+    \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsubsection*{Software Requirements Specification (SRS)}
+Tables \ref{tab:func_req} and \ref{tab:nonfunc_req} specify the Functional Requirements (\texttt{FR-01} to \texttt{FR-14}) and Non-Functional Requirements (\texttt{NFR-01} to \texttt{NFR-07}), together with their target verification metrics.
+
+\begin{table}[h]
+    \centering
+    \caption{Functional Requirements (\texttt{FR-01} to \texttt{FR-14})}
+    \label{tab:func_req}
+    \small
+    \begin{tabular}{p{1.2cm}p{9.4cm}p{2.6cm}}
+    \toprule
+        \textbf{ID} & \textbf{Functional Requirement Description} & \textbf{Owner} \\
+    \midrule
+        \texttt{FR-01} & Ingest messages from WhatsApp (\texttt{@whiskeysockets/baileys} WebSocket daemon and Meta Cloud API webhook) and Embedded Web Chat Widget. & AI Intake \\
+        \texttt{FR-02} & Detect Indonesian vs.\ English language deterministically without external API calls (\texttt{src/lib/ai/language.ts}). & AI Intake \\
+        \texttt{FR-03} & Classify lexical tone into \texttt{CASUAL}, \texttt{FORMAL}, or \texttt{DISTRESSED} and mirror culturally appropriate salutations (e.g., ``Kak''). & AI Intake \\
+        \texttt{FR-04} & Intercept Tier 1 crisis keywords (suicidality, self-harm, abuse) via sub-ms regex, mute bot, dispatch SEJIWA 119 ext.\ 8 \& 0811-3788-898, and log to \texttt{safety\_audit\_logs}. & AI Intake \\
+        \texttt{FR-05} & Enforce Tier 2 clinical boundary refusal for diagnosis or medication requests. & AI Intake \\
+        \texttt{FR-06} & Check \texttt{pgvector} 768-dim semantic cache (\texttt{0.93} cosine threshold) with n-gram repetition guard before invoking LLM. & AI Intake \\
+        \texttt{FR-07} & Inject live 14-day WIB (UTC+7) calendar block into the system prompt to ground relative dates. & AI Intake \\
+        \texttt{FR-08} & Execute two-pass Gemini Flash function calling for \texttt{check\_psychologist\_availability}, \texttt{create\_booking\_reservation}, \texttt{reschedule\_booking}, and \texttt{escalate\_to\_human}. & AI Intake \\
+        \texttt{FR-09} & Block \texttt{create\_booking\_reservation} with \texttt{MISSING\_CLIENT\_DETAILS} until Full Name and WhatsApp number are collected. & AI Intake \\
+        \texttt{FR-10} & Format WhatsApp egress into $\le 3$ bubbles of $\le 15$ words each with simulated typing presence. & AI Intake \\
+        \texttt{FR-11} & Rotate across 3 Gemini API keys on HTTP 429/503 and trigger rolling session summarization on token exhaustion (\texttt{OUT\_OF\_TOKEN}). & AI Intake \\
+        \texttt{FR-12} & Provide \texttt{/admin/triage} HITL portal with state machine (\texttt{BOT\_ACTIVE}, \texttt{NEEDS\_HUMAN\_TAKEOVER}, \texttt{HUMAN\_RESOLVED}, \texttt{CLOSED}). & AI Intake \\
+        \texttt{FR-13} & Query real-time psychologist slots across Senopati, BSD City, and Online Telehealth and return \texttt{slot\_id}, \texttt{psychologist\_name}, and \texttt{fee\_idr}. & Partner Booking \\
+        \texttt{FR-14} & Persist confirmed bookings, generate \texttt{ATT-XXXX} booking codes, and render booking confirmation UI. & Partner Booking \\
+    \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{table}[h]
+    \centering
+    \caption{Non-Functional Requirements (\texttt{NFR-01} to \texttt{NFR-07})}
+    \label{tab:nonfunc_req}
+    \small
+    \begin{tabular}{p{1.3cm}p{3.0cm}p{8.9cm}}
+    \toprule
+        \textbf{ID} & \textbf{Category} & \textbf{Target Specification \& Instrumentation} \\
+    \midrule
+        \texttt{NFR-01} & Crisis Recall & 100\% recall on Tier 1 crisis prompts with sub-millisecond deterministic intercept latency. & Red-team suite \\
+        \texttt{NFR-02} & Cache Latency & $<150$\,ms response latency on \texttt{pgvector} CAG cache hits. & \texttt{messages.metadata} \\
+        \texttt{NFR-03} & LLM Latency & $<5.0$\,s end-to-end response time for single-pass tool-free turns ($\sim$1.2\,s target). & \texttt{messages.metadata} \\
+        \texttt{NFR-04} & Prompt Efficiency & $\ge 50\%$ reduction in input prompt tokens via live WIB calendar injection ($\sim$5,500 to 1,800--2,400 tokens). & Gemini usage metadata \\
+        \texttt{NFR-05} & Availability & 3-key round-robin failover preventing single-key quota exhaustion during peak traffic. & Failover logs \\
+        \texttt{NFR-06} & Data Privacy & Row-Level Security (RLS) and UU PDP No.\ 27/2022 Pasal 20(2)(d) auditability for sensitive health data. & Supabase RLS \\
+        \texttt{NFR-07} & Usability & System Usability Scale (SUS) score $\ge 75$ among clinic administrators on \texttt{/admin/triage}. & UAT SUS survey \\
+    \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{System Architecture and End-to-End Conversation Pipeline}
+Attentive Care Connect is architected as a five-layer Hybrid Neuro-Symbolic platform that separates deterministic safety and transactional integrity from probabilistic language generation, mitigating prompt injection and insecure output handling risks identified in the OWASP Top 10 for LLM Applications \cite{owasp2025llm}. Figure \ref{fig:five_layer_arch} illustrates the five architectural layers and their dataflow boundaries.
+
+\begin{figure}[htbp]
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \begin{tikzpicture}[
+        font=\sffamily\footnotesize,
+        layer/.style={draw=thesisNavy, fill=thesisLight, rounded corners=4pt, minimum width=12.4cm, minimum height=1.15cm, align=center, text=thesisNavy, line width=0.8pt},
+        core/.style={draw=thesisGold!85!black, fill=thesisCream, rounded corners=4pt, minimum width=12.4cm, minimum height=1.35cm, align=center, text=thesisNavy, line width=1.0pt},
+        hitl/.style={draw=thesisNavy, fill=thesisNavy!8, rounded corners=4pt, minimum width=12.4cm, minimum height=1.05cm, align=center, text=thesisNavy, line width=0.8pt},
+        arr/.style={-{Stealth[length=2.4mm]}, thick, thesisNavy},
+        biarr/.style={{Stealth[length=2.2mm]}-{Stealth[length=2.2mm]}, thick, thesisGold!85!black}
+    ]
+    \node[layer] (L1) at (0, 6.0) {\textbf{Layer 1: Client Channels}\\WhatsApp Messaging (Patients) $\quad\vert\quad$ Embedded Web Chat Widget (\texttt{chat-window.tsx})};
+    \node[layer] (L2) at (0, 4.4) {\textbf{Layer 2: Dual Transport Ingress \& Egress}\\Baileys v7 WebSocket Daemon (\texttt{baileys-worker.mts}) $\quad\vert\quad$ Next.js Meta Webhook (\texttt{/api/webhooks/whatsapp})};
+    \node[core]  (L3) at (0, 2.6) {\textbf{Layer 3: Attentive Core AI \& Deterministic Safety Engine}\\Tier 1 Crisis Regex ($<1$\,ms) $\rightarrow$ Tier 2 HIMPSI Filter $\rightarrow$ Zero-API ID/EN \& Tone Engine\\Hybrid CAG (\texttt{pgvector} 0.93) $\rightarrow$ Gemini Flash + Live WIB Block + 3-Key Failover};
+    \node[layer] (L4) at (0, 0.8) {\textbf{Layer 4: Persistence, Vector Cache \& Partner Booking Contract}\\Supabase PostgreSQL + \texttt{pgvector} (\texttt{conversations}, \texttt{messages}, \texttt{safety\_audit\_logs}, \texttt{query\_cache})\\$\longleftrightarrow$ Tool-Calling API Contract (\texttt{check\_psychologist\_availability}, \texttt{create\_booking\_reservation})};
+    \node[hitl]  (L5) at (0, -0.8) {\textbf{Layer 5: Human-in-the-Loop (HITL) Admin Triage Portal (\texttt{/admin/triage})}\\Urgency-Ranked Queue $\quad\vert\quad$ Working-Hours Takeover (09:00--21:00 WIB) $\quad\vert\quad$ Bot Mute / Resume};
+
+    \draw[biarr] (L1) -- (L2);
+    \draw[biarr] (L2) -- (L3);
+    \draw[biarr] (L3) -- (L4);
+    \draw[arr]   (L4) -- (L5);
+    \end{tikzpicture}%
+    }
+    \caption{Five-Layer Hybrid Neuro-Symbolic System Architecture}
+    \label{fig:five_layer_arch}
+\end{figure}
+
+\subsubsection*{18-Step End-to-End Conversation Pipeline}
+Every incoming patient message traverses a deterministic-first, LLM-second pipeline:
+\begin{enumerate}
+    \item \textbf{Channel Ingress:} Message arrives via Baileys WebSocket worker (\texttt{scripts/baileys-worker.mts}), Meta Cloud API (\texttt{/api/webhooks/whatsapp}), or Embedded Web Chat (\texttt{src/components/chat/chat-window.tsx}).
+    \item \textbf{Thread Resolution \& Mute Check:} System loads or creates the \texttt{conversations} record and checks \texttt{is\_bot\_muted}. If muted, the message is persisted for admin viewing and AI processing halts.
+    \item \textbf{User Message Persistence:} Incoming text, channel, and timestamp are written to \texttt{messages}.
+    \item \textbf{Tier 1 Hard Crisis Intercept:} \texttt{crisis-guardrail.ts} evaluates sub-millisecond regex patterns for suicidality, self-harm, and abuse.
+    \item \textbf{Emergency Lock \& Hotline Dispatch (If Triggered):} Sets \texttt{is\_bot\_muted = true}, transitions state to \texttt{NEEDS\_HUMAN\_TAKEOVER}, logs to \texttt{safety\_audit\_logs}, and dispatches SEJIWA 119 ext.\ 8 and Hotline Krisis 0811-3788-898.
+    \item \textbf{Tier 2 Clinical Boundary Filter:} \texttt{clinical-boundaries.ts} screens for diagnosis or prescription requests; if matched, returns a non-diagnostic HIMPSI-compliant refusal.
+    \item \textbf{Zero-API Language Detection:} \texttt{language.ts} classifies Indonesian vs.\ English locally.
+    \item \textbf{Lexical Tone Classification:} \texttt{tone-engine.ts} assigns \texttt{CASUAL}, \texttt{FORMAL}, or \texttt{DISTRESSED} and updates conversation urgency.
+    \item \textbf{CAG Semantic Cache Lookup:} Generates a 768-dim \texttt{text-embedding-004} vector and queries \texttt{query\_cache} in \texttt{pgvector} at cosine similarity $\ge 0.93$, subject to an n-gram repetition guard.
+    \item \textbf{Cache Hit Fast-Path:} On a valid hit, returns the cached empathetic response in $<150$\,ms, skipping LLM invocation.
+    \item \textbf{Rolling Session Context Assembly:} Retrieves recent turns; if token budget approaches threshold, invokes the Rolling Session Summarizer.
+    \item \textbf{Live WIB Calendar Injection:} \texttt{buildLiveWibCalendarBlock()} injects a compact 14-day UTC+7 date-mapping table into \texttt{prompts.ts}.
+    \item \textbf{Pass 1 Gemini Flash Inference:} \texttt{gemini-client.ts} invokes Gemini Flash using 3-key round-robin failover (\texttt{GEMINI\_API\_KEY\_1..3} on HTTP 429/503).
+    \item \textbf{Tool-Call Interception \& Guardrail:} If Gemini emits a tool call, \texttt{tools.ts} validates parameters (enforcing \texttt{MISSING\_CLIENT\_DETAILS} if Full Name or WhatsApp number is absent for booking).
+    \item \textbf{Partner Booking API Execution:} Dispatches \texttt{check\_psychologist\_availability}, \texttt{create\_booking\_reservation}, or \texttt{reschedule\_booking} to the partner group's booking endpoint.
+    \item \textbf{Pass 2 Grounded Response Synthesis:} Tool output is returned to Gemini Flash to synthesize a grounded, empathetic reply.
+    \item \textbf{Metadata \& Cache Write-Back:} Response latency (ms), token counts, and cache status are saved in \texttt{messages.metadata}; eligible FAQ turns are written to \texttt{query\_cache}.
+    \item \textbf{3-Bubble WhatsApp Egress:} For WhatsApp, the reply is split into $\le 3$ bubbles ($\le 15$ words/bubble) with simulated typing presence before delivery.
+\end{enumerate}
+
+\subsubsection*{Partner Group API Integration Contract}
+Following the Sprint 4 architectural boundary, our AI layer communicates with the partner group's Core Booking Engine exclusively through structured tool-calling interfaces:
+\begin{itemize}
+    \item \texttt{check\_psychologist\_availability}: Accepts \texttt{\{location\_id, date, session\_mode\}} and expects an array of available slots containing \texttt{slot\_id}, \texttt{psychologist\_name}, \texttt{start\_time\_wib}, and \texttt{fee\_idr}.
+    \item \texttt{create\_booking\_reservation}: Accepts \texttt{\{slot\_id, client\_name, whatsapp\_number, notes\}} (only after \texttt{MISSING\_CLIENT\_DETAILS} passes) and expects \texttt{\{booking\_code: "ATT-XXXX", status, confirmed\_slot\}}.
+\end{itemize}
+
+\begin{center}
+\fbox{\parbox{0.92\textwidth}{
+\textbf{[PARTNER GROUP PLACEHOLDER -- BOOKING SYSTEM API \& INTERNAL EXECUTION LOGIC:]}\\
+Insert partner group's exact REST/RPC endpoint URLs, authentication headers, and internal slot-locking transaction flow for \texttt{check\_psychologist\_availability} and \texttt{create\_booking\_reservation} (mapping \texttt{location\_id}, \texttt{date}, \texttt{session\_mode} $\rightarrow$ \texttt{slot\_id}, \texttt{psychologist\_name}, \texttt{fee\_idr}, \texttt{booking\_code ATT-XXXX}).
+}}
+\end{center}
+
+\subsection{AI, Empathetic NLP, and Safety Guardrail Design}
+\subsubsection*{Empathetic AI and Bilingual Mirroring}
+We define \textit{Empathetic AI} operationally as a deterministic-assisted adaptation layer that aligns language, register, pacing, and emotional validation to the patient's state without crossing clinical boundaries, drawing on empathetic dialogue modeling principles \cite{rashkin2019empathetic}. \texttt{language.ts} uses lexical frequency scoring to distinguish Indonesian from English in zero API calls. \texttt{tone-engine.ts} classifies input into \texttt{CASUAL} (informal particles such as ``gw'', ``aku'', ``dong''), \texttt{FORMAL} (structured ``Saya'', ``Mohon''), or \texttt{DISTRESSED} (emotional urgency markers), instructing the system prompt to mirror register using culturally warm Indonesian salutations (``Kak'') and brief validating statements. On WhatsApp, responses are segmented into at most 3 bubbles of $\le 15$ words each with simulated typing delays to replicate natural human chat cadence.
+
+\subsubsection*{Multi-Tier Deterministic Safety Architecture}
+\begin{itemize}
+    \item \textbf{Tier 1 Hard Crisis Intercept (\texttt{crisis-guardrail.ts}):} Evaluates bilingual regex patterns covering explicit suicidal ideation, self-harm methods, and acute abuse. Prioritizing 100\% recall over statistical precision follows established suicide-risk screening recommendations \cite{ji2021suicidal} and prevents LLM bypasses \cite{owasp2025llm}. Triggering sets \texttt{is\_bot\_muted = true}, dispatches SEJIWA (119 ext.\ 8) and Hotline Krisis (0811-3788-898), and writes an immutable record to \texttt{safety\_audit\_logs}. Under UU PDP No.\ 27/2022 Pasal 4 ayat (2) and Pasal 20 ayat (2) huruf d, emergency processing and human escalation of sensitive psychological disclosures are legally justified to protect the vital interests of the data subject \cite{uupdp2022}.
+    \item \textbf{Tier 2 Clinical Boundary Refusal (\texttt{clinical-boundaries.ts}):} Intercepts requests for psychiatric diagnosis (e.g., ``Do I have bipolar?'') or medication dosing, returning a warm refusal aligned with HIMPSI \textit{Kode Etik Psikologi Indonesia} \cite{himpsi2010}.
+    \item \textbf{Premature Booking Guardrail (\texttt{tools.ts}):} Rejects \texttt{create\_booking\_reservation} calls with \texttt{MISSING\_CLIENT\_DETAILS} whenever Full Name or WhatsApp number is missing from the conversation state.
+\end{itemize}
+
+\subsubsection*{Hybrid CAG, Live WIB Compression, and Failover}
+Model fine-tuning was rejected because clinic schedules, psychologist leave, and fees mutate daily, causing parametric weights to become stale and prone to temporal hallucination \cite{lewis2020rag,ji2023hallucination}. Instead, Hybrid CAG \cite{chan2024cag} caches stable FAQ responses in \texttt{pgvector} (768-dim \texttt{text-embedding-004}, cosine $\ge 0.93$) using HNSW indexing \cite{malkov2020hnsw,pgvector_lib}, guarded by an n-gram repetition check to prevent looping. For temporal grounding, \texttt{buildLiveWibCalendarBlock()} injects a pre-computed 14-day WIB (UTC+7) calendar block, compressing input prompt overhead by $\sim$60\% from $\sim$5,500 tokens to 1,800--2,400 tokens while leveraging Gemini Flash's low-latency multilingual and tool-calling capabilities \cite{geminiteam2024,schick2023toolformer}. To guarantee resilience on Gemini Free/Standard tiers, \texttt{gemini-client.ts} rotates across three keys (\texttt{GEMINI\_API\_KEY\_1..3}) on HTTP 429/503, while a Rolling Session Summarizer gracefully transitions exhausted threads to \texttt{OUT\_OF\_TOKEN} human handoff.
+
+\subsubsection*{HITL Working-Hours Governance}
+Conversations follow a strict four-state machine: \texttt{BOT\_ACTIVE} $\rightarrow$ \texttt{NEEDS\_HUMAN\_TAKEOVER} $\rightarrow$ \texttt{HUMAN\_RESOLVED} $\rightarrow$ \texttt{CLOSED}, as depicted in Figure \ref{fig:hitl_state_machine}. During clinic working hours (09:00--21:00 WIB), escalated threads appear at the top of \texttt{/admin/triage} for immediate staff takeover. Outside working hours (when $>55\%$ of traffic occurs), the bot handles routine intake and booking autonomously while Tier 1 crisis cases immediately dispatch national 24/7 emergency hotlines and flag the thread for priority morning review.
+
+\begin{figure}[htbp]
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \begin{tikzpicture}[
+        font=\sffamily\footnotesize,
+        state/.style={draw=thesisNavy, fill=thesisLight, rounded corners=6pt, minimum width=3.1cm, minimum height=1.0cm, align=center, text=thesisNavy, line width=0.8pt},
+        alert/.style={draw=red!65!black, fill=red!6, rounded corners=6pt, minimum width=3.4cm, minimum height=1.0cm, align=center, text=red!65!black, line width=0.9pt},
+        done/.style={draw=thesisGold!85!black, fill=thesisCream, rounded corners=6pt, minimum width=2.9cm, minimum height=1.0cm, align=center, text=thesisNavy, line width=0.8pt},
+        arr/.style={-{Stealth[length=2.2mm]}, thick, thesisSlate},
+        lbl/.style={font=\sffamily\tiny, text=thesisSlate, align=center, fill=white, inner sep=1.5pt}
+    ]
+    \node[state] (bot) at (0, 0) {\textbf{\texttt{BOT\_ACTIVE}}\\Autonomous Intake\\(24/7 AI + CAG)};
+    \node[alert] (takeover) at (5.4, 0) {\textbf{\texttt{NEEDS\_HUMAN\_TAKEOVER}}\\Bot Muted (\texttt{is\_bot\_muted=true})};
+    \node[done]  (resolved) at (10.8, 0) {\textbf{\texttt{HUMAN\_RESOLVED}}\\Admin Handled};
+    \node[state] (closed) at (10.8, -2.3) {\textbf{\texttt{CLOSED}}\\Thread Archived};
+
+    \draw[arr] (bot) -- node[above, lbl]{Tier 1 Crisis Regex / \texttt{OUT\_OF\_TOKEN}\\or Explicit Escalation} (takeover);
+    \draw[arr] (takeover) -- node[above, lbl]{Working Hours (09:00--21:00 WIB)\\Admin Takeover} (resolved);
+    \draw[arr] (resolved) to[bend left=28] node[below, lbl]{Admin Clicks ``Resume AI''} (bot);
+    \draw[arr] (resolved) -- node[right, lbl]{Booking Complete /\\Session Ended} (closed);
+    \draw[arr] (takeover) to[bend right=25] node[below, lbl]{After-Hours (21:00--09:00 WIB):\\National Hotline Dispatched + Morning Queue} (resolved);
+    \end{tikzpicture}%
+    }
+    \caption{Human-in-the-Loop (HITL) and Working-Hours Escalation State Machine}
+    \label{fig:hitl_state_machine}
+\end{figure}
+
+\subsection{UML Modeling and System Diagrams}
+System behavior is modeled using a Use Case Diagram, a Swimlane Activity Diagram, and three modular Sequence Diagrams.
+
+\begin{figure}[h]
+    \centering
+    \fbox{\parbox{0.92\textwidth}{\centering\vspace{1.0cm}
+    \textbf{[FIGURE PLACEHOLDER -- USE CASE DIAGRAM]}\\
+    \small Actors: Prospective Client, Clinic Admin, System Owner, Partner Booking System.\\
+    Use Cases: Send Inquiry, Crisis Escalation, Check Availability, Create Booking, Triage \& Takeover, Audit Safety Logs.
+    \vspace{1.0cm}}}
+    \caption{Attentive Care Connect Use Case Diagram}
+    \label{fig:use_case}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \fbox{\parbox{0.92\textwidth}{\centering\vspace{1.0cm}
+    \textbf{[FIGURE PLACEHOLDER -- SWIMLANE ACTIVITY DIAGRAM]}\\
+    \small Lanes: Client $\vert$ Safety \& NLP Layer $\vert$ Hybrid AI \& CAG $\vert$ Partner Booking API $\vert$ Admin Triage Portal.
+    \vspace{1.0cm}}}
+    \caption{End-to-End Intake and Triage Swimlane Activity Diagram}
+    \label{fig:activity_swimlane}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \fbox{\parbox{0.92\textwidth}{\centering\vspace{0.9cm}
+    \textbf{[FIGURE PLACEHOLDER -- SEQUENCE DIAGRAM 1: INGRESS \& GUARDRAILS]}\\
+    \small Baileys/Webhook/Widget $\rightarrow$ \texttt{crisis-guardrail.ts} $\rightarrow$ \texttt{clinical-boundaries.ts} $\rightarrow$ \texttt{tone-engine.ts} $\rightarrow$ \texttt{query\_cache} (\texttt{pgvector}).
+    \vspace{0.9cm}}}
+    \caption{Sequence Diagram: Message Ingress, Guardrails, and CAG Lookup}
+    \label{fig:seq_ingress}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \fbox{\parbox{0.92\textwidth}{\centering\vspace{0.9cm}
+    \textbf{[FIGURE PLACEHOLDER -- SEQUENCE DIAGRAM 2: AVAILABILITY TOOL CALL]}\\
+    \small \texttt{gemini-client.ts} (Pass 1) $\rightarrow$ \texttt{tools.ts} (\texttt{check\_psychologist\_availability}) $\rightarrow$ Partner API $\rightarrow$ \texttt{gemini-client.ts} (Pass 2) $\rightarrow$ 3-Bubble Egress.
+    \vspace{0.9cm}}}
+    \caption{Sequence Diagram: Two-Pass Gemini Function Calling for Availability}
+    \label{fig:seq_availability}
+\end{figure}
+
+\begin{center}
+\fbox{\parbox{0.92\textwidth}{
+\textbf{[PARTNER GROUP PLACEHOLDER -- SEQUENCE DIAGRAM 3: BOOKING HANDSHAKE \& DB COMMIT:]}\\
+Insert Sequence Diagram illustrating the partner group's internal \texttt{create\_booking\_reservation} transaction: validating \texttt{slot\_id} lock, inserting into \texttt{bookings}, updating \texttt{schedule\_slots}, and returning \texttt{booking\_code ATT-XXXX} to our tool handler.
+}}
+\end{center}
+
+\subsection{Database Design and UU PDP Security Architecture}
+Persistent state is stored in Supabase PostgreSQL with Row-Level Security (RLS) separating public/widget access from trusted server-side service-role operations. Table \ref{tab:our_schema} documents the four core tables owned by our AI intake module.
+
+\begin{table}[h]
+    \centering
+    \caption{AI Intake Module Database Schema (Supabase PostgreSQL)}
+    \label{tab:our_schema}
+    \small
+    \begin{tabular}{p{2.9cm}p{5.5cm}p{4.8cm}}
+    \toprule
+        \textbf{Table Name} & \textbf{Key Columns} & \textbf{Purpose \& Security} \\
+    \midrule
+        \texttt{conversations} & \texttt{id (uuid)}, \texttt{channel}, \texttt{client\_phone}, \texttt{state}, \texttt{is\_bot\_muted}, \texttt{urgency\_level}, \texttt{language} & Tracks HITL state machine and mute locks per client thread (RLS restricted). \\
+        \texttt{messages} & \texttt{id (uuid)}, \texttt{conversation\_id (fk)}, \texttt{sender\_role}, \texttt{content}, \texttt{metadata (jsonb)}, \texttt{created\_at} & Stores transcript and telemetry (latency\_ms, token\_count, cache\_hit). \\
+        \texttt{safety\_audit\_logs} & \texttt{id (uuid)}, \texttt{conversation\_id (fk)}, \texttt{tier}, \texttt{matched\_pattern}, \texttt{action\_taken}, \texttt{legal\_basis} & Immutable audit trail anchored to UU PDP Pasal 20(2)(d) (append-only). \\
+        \texttt{query\_cache} & \texttt{id (uuid)}, \texttt{query\_text}, \texttt{embedding (vector(768))}, \texttt{response\_text}, \texttt{hit\_count} & \texttt{pgvector} CAG semantic cache queried at $\ge 0.93$ cosine similarity. \\
+    \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{center}
+\fbox{\parbox{0.92\textwidth}{
+\textbf{[PARTNER GROUP PLACEHOLDER -- RELATIONAL BOOKING DATABASE SCHEMA \& ERD:]}\\
+Insert the partner group's Entity-Relationship Diagram (ERD) and table definitions for \texttt{locations} (Senopati, BSD City, Online), \texttt{psychologists} (17 SIPP-licensed profiles), \texttt{schedule\_slots} (\texttt{slot\_id}, \texttt{start\_time}, \texttt{is\_booked}), and \texttt{bookings} (\texttt{booking\_code ATT-XXXX}, \texttt{fee\_idr}, \texttt{status}).
+}}
+\end{center}
+
+\subsection{UI/UX Design}
+The user experience spans three interfaces:
+\begin{enumerate}
+    \item \textbf{Embedded Web Chat Widget (\texttt{chat-window.tsx}):} A responsive floating chat interface using Playfair Display and Varela Round typography, providing immediate web-based intake without requiring WhatsApp.
+    \item \textbf{Native WhatsApp 3-Bubble UX:} Delivers concise, empathetic messages ($\le 3$ bubbles, $\le 15$ words/bubble) with realistic typing indicators so interactions feel like texting a warm clinic coordinator.
+    \item \textbf{Admin Triage Portal (\texttt{/admin/triage}):} A centralized dashboard displaying urgency-sorted threads (\texttt{DISTRESSED} and \texttt{NEEDS\_HUMAN\_TAKEOVER} pinned first), full transcript history, manual reply composer, and one-click bot mute/resume controls.
+\end{enumerate}
+
+\begin{figure}[h]
+    \centering
+    \fbox{\parbox{0.92\textwidth}{\centering\vspace{1.0cm}
+    \textbf{[FIGURE PLACEHOLDER -- UI/UX MOCKUPS \& SCREENSHOTS]}\\
+    \small (a) Embedded Web Chat Widget (\texttt{chat-window.tsx}), (b) Native WhatsApp 3-Bubble Split Conversation, (c) Admin Triage Portal (\texttt{/admin/triage}).
+    \vspace{1.0cm}}}
+    \caption{Client and Administrator User Interface Design}
+    \label{fig:ui_mockups}
+\end{figure}
